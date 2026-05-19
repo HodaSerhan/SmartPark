@@ -1,0 +1,61 @@
+<div class="page" dir="rtl">
+  <div class="page-header">
+    <h1>🗺️ מפת חניון חי</h1>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button *ngIf="!simulating" class="btn sim" (click)="startSim()">▶ סימולציה</button>
+      <button *ngIf="simulating"  class="btn stop" (click)="stopSim()">■ עצור</button>
+      <span *ngIf="simulating" class="live-dot">● בזמן אמת</span>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="li"><span class="dot available"></span>פנוי</div>
+    <div class="li"><span class="dot occupied"></span>תפוס</div>
+    <div class="li"><span class="dot reserved"></span>שמור</div>
+    <div class="li"><span class="dot maintenance"></span>תחזוקה</div>
+  </div>
+  <div class="map-layout">
+    <div class="zone-list">
+      <div *ngFor="let z of zones" class="zt" [class.active]="selZone?.id===z.id" (click)="selectZone(z)">
+        <div class="zt-top"><span class="zcode type-{{z.zone_type}}">{{z.zone_code}}</span><span>{{z.zone_name}}</span></div>
+        <div class="zt-stats"><span class="g">✅{{z.available}}</span><span class="r">🔴{{z.occupied}}</span></div>
+        <div class="obar"><div class="ofill" [style.width.%]="z.occupancy_pct" [class.high]="z.occupancy_pct>=80"></div></div>
+        <span class="opct">{{z.occupancy_pct}}%</span>
+      </div>
+    </div>
+    <div class="map-main" *ngIf="selZone">
+      <div class="zone-title">
+        <span class="zcode large type-{{selZone.zone_type}}">{{selZone.zone_code}}</span>
+        <h2>{{selZone.zone_name}}</h2>
+        <span class="pill g">{{selZone.available}} פנויים</span>
+        <span class="pill r">{{selZone.occupied}} תפוסים</span>
+        <span class="pill y">{{selZone.reserved}} שמורים</span>
+      </div>
+      <div *ngFor="let fl of byFloor" class="floor-sec">
+        <div class="floor-lbl">קומה {{fl.floor}}</div>
+        <div class="spots-wrap">
+          <div *ngFor="let s of fl.spots" class="spot {{s.status}}" [class.sel]="selSpot?.id===s.id" (click)="selSpot=s" [title]="s.spot_number">
+            <div class="snum">{{s.spot_number}}</div>
+            <div class="sico"><span *ngIf="s.spot_type==='disabled'">♿</span><span *ngIf="s.spot_type==='electric'">⚡</span><span *ngIf="s.spot_type==='premium'">★</span></div>
+            <div class="sdot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-pnl" *ngIf="selSpot">
+      <button class="close-x" (click)="selSpot=null">✕</button>
+      <div class="dp-num">{{selSpot.spot_number}}</div>
+      <div class="dp-st {{selSpot.status}}">{{statusLabel(selSpot.status)}}</div>
+      <div class="dp-rows">
+        <div class="dp-row"><span>סוג</span><span>{{typeLabel(selSpot.spot_type)}}</span></div>
+        <div class="dp-row"><span>קומה</span><span>{{selSpot.floor_level}}</span></div>
+        <div class="dp-row"><span>חיישן</span><span>{{selSpot.sensor_id}}</span></div>
+        <div class="dp-row"><span>מחיר</span><span>₪{{selSpot.hourly_rate}}/שעה</span></div>
+        <ng-container *ngIf="selSpot.status==='occupied'">
+          <div class="dp-row"><span>רכב</span><span class="mono">{{selSpot.current_vehicle}}</span></div>
+          <div class="dp-row"><span>זמן</span><span>{{fmtMin(selSpot.minutes_parked)}}</span></div>
+          <div class="dp-row"><span>חיוב</span><span class="green">₪{{((selSpot.minutes_parked||0)/60*selSpot.hourly_rate).toFixed(2)}}</span></div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

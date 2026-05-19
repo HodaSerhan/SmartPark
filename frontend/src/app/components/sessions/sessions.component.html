@@ -1,0 +1,45 @@
+<div class="page" dir="rtl">
+  <div class="page-header"><h1>🚗 ניהול חניות</h1></div>
+  <div class="tabs">
+    <button class="tab" [class.on]="tab==='active'"  (click)="tab='active'">פעילות <span class="bc">{{active.length}}</span></button>
+    <button class="tab" [class.on]="tab==='history'" (click)="tab='history'">היסטוריה <span class="bc">{{hist.length}}</span></button>
+  </div>
+  <div *ngIf="tab==='active'">
+    <div class="sess-grid">
+      <div *ngFor="let s of active" class="sess-card">
+        <div class="sc-head">
+          <span class="plate">{{s.license_plate}}</span>
+          <span class="ticket">{{s.ticket_number}}</span>
+          <span *ngIf="s.matched_by_algo" class="algo-tag">🧠 אלגוריתם</span>
+        </div>
+        <div class="sc-body">
+          <div>📍 {{s.zone_name}} — מקום {{s.spot_number}}</div>
+          <div>⏱️ כניסה: {{fmtDate(s.entry_time)}}</div>
+          <div>⏳ משך: {{fmtMin(s.duration_minutes)}}</div>
+          <div class="charge">💰 ₪{{(s.current_charge||0).toFixed(2)}} כרגע</div>
+        </div>
+        <button class="btn-exit" (click)="exit(s)">יציאה ✓</button>
+      </div>
+      <div *ngIf="!active.length" class="empty">אין חניות פעילות</div>
+    </div>
+  </div>
+  <div *ngIf="tab==='history'">
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>כרטיסייה</th><th>לוחית</th><th>אזור/מקום</th><th>כניסה</th><th>יציאה</th><th>משך</th><th>חיוב</th><th>שיבוץ</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let s of hist">
+            <td><code>{{s.ticket_number}}</code></td>
+            <td><span class="plate-sm">{{s.license_plate}}</span></td>
+            <td>{{s.zone_name}} - {{s.spot_number}}</td>
+            <td>{{fmtDate(s.entry_time)}}</td>
+            <td>{{fmtDate(s.exit_time||'')}}</td>
+            <td>{{fmtMin(s.duration_minutes)}}</td>
+            <td class="amount">₪{{(s.amount_charged||0).toFixed(2)}}</td>
+            <td><span *ngIf="s.matched_by_algo" class="algo-tag">🧠</span><span *ngIf="!s.matched_by_algo">👤</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1, "newProjectRoot": "projects",
+  "projects": {
+    "smartpark-frontend": {
+      "projectType": "application", "root": "", "sourceRoot": "src", "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:browser",
+          "options": {
+            "outputPath": "dist/smartpark-frontend",
+            "index": "src/index.html", "main": "src/main.ts",
+            "polyfills": ["zone.js"], "tsConfig": "tsconfig.app.json",
+            "styles": ["src/styles.scss"], "scripts": []
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": { "buildOptimizer": false, "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "production": { "buildTarget": "smartpark-frontend:build:production" },
+            "development": { "buildTarget": "smartpark-frontend:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": "5ba585ed-ad3b-4aab-b4cd-6b3dee5b3788"
+  }
+}

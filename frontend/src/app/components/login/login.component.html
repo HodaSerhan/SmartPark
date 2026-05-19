@@ -1,0 +1,53 @@
+<div class="login-page" dir="rtl">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon">🅿️</span>
+      <div>
+        <div class="logo-title">SmartPark</div>
+        <div class="logo-sub">מערכת ניהול חניה חכמה</div>
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button [class.active]="mode==='login'"    (click)="mode='login'">כניסה</button>
+      <button [class.active]="mode==='register'" (click)="mode='register'">הרשמה</button>
+    </div>
+
+    <form (ngSubmit)="submit()" #f="ngForm">
+      <div class="field" *ngIf="mode==='register'">
+        <label>שם מלא</label>
+        <input type="text" [(ngModel)]="fullName" name="fullName" placeholder="ישראל ישראלי" required />
+      </div>
+      <div class="field">
+        <label>אימייל</label>
+        <input type="email" [(ngModel)]="email" name="email" placeholder="your@email.com" required />
+      </div>
+      <div class="field">
+        <label>סיסמה</label>
+        <input type="password" [(ngModel)]="password" name="password" placeholder="••••••••" required />
+      </div>
+      <div class="field" *ngIf="mode==='register'">
+        <label>טלפון (אופציונלי)</label>
+        <input type="tel" [(ngModel)]="phone" name="phone" placeholder="050-0000000" />
+      </div>
+
+      <div class="error-msg" *ngIf="error">⚠️ {{ error }}</div>
+
+      <button type="submit" class="btn-submit" [disabled]="loading">
+        {{ loading ? 'אנא המתן...' : (mode==='login' ? 'כניסה למערכת' : 'הרשמה') }}
+      </button>
+    </form>
+
+    <div class="demo-section">
+      <div class="demo-title">כניסה מהירה לדמו</div>
+      <div class="demo-accounts">
+        <button *ngFor="let acc of demoAccounts" class="demo-btn" (click)="loginDemo(acc)" [disabled]="loading">
+          <span class="demo-icon">{{ acc.icon }}</span>
+          <span class="demo-label">{{ acc.label }}</span>
+          <span class="demo-role">{{ acc.role }}</span>
+        </button>
+      </div>
+      <div class="demo-hint">סיסמה לכולם: <code>password</code></div>
+    </div>
+  </div>
+</div>

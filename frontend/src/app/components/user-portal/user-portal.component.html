@@ -1,0 +1,220 @@
+<div class="portal-page" dir="rtl">
+  <div class="portal-header">
+    <div class="portal-logo"><span>🅿️</span><div><div class="pt">SmartPark</div><div class="ps">פורטל נהג</div></div></div>
+    <div class="user-info">
+      <span class="u-name">שלום, {{ auth.currentUser?.name }}</span>
+      <button class="btn-logout" (click)="auth.logout()">יציאה</button>
+    </div>
+  </div>
+
+  <!-- MODE SELECTOR -->
+  <div class="mode-bar" *ngIf="step === 1">
+    <button class="mode-btn" [class.active]="mode==='smart'" (click)="mode='smart'">
+      🧠 חכם — האלגוריתם מוצא לי
+    </button>
+    <button class="mode-btn" [class.active]="mode==='manual'" (click)="mode='manual'">
+      🗺️ ידני — אני בוחר
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading"><div class="spinner"></div><p>טוען...</p></div>
+
+  <!-- ===== SMART MODE — ALGORITHM ===== -->
+  <div *ngIf="step === 1 && mode === 'smart' && !loading" class="smart-panel">
+    <div class="algo-header">
+      <h2>🧠 שיבוץ אופטימלי</h2>
+      <p class="algo-desc">האלגוריתם <strong>Maximum Bipartite Matching + Min-Cost Max-Flow</strong> ימצא לך את החניה הכי טובה לפי הפרמטרים שלך</p>
+    </div>
+
+    <div class="algo-form">
+      <div class="form-row">
+        <div class="form-field">
+          <label>לוחית רישוי</label>
+          <input [(ngModel)]="licensePlate" placeholder="123-45-678" class="plate-input" />
+        </div>
+        <div class="form-field">
+          <label>סוג רכב</label>
+          <select [(ngModel)]="vehicleType" class="select-input">
+            <option value="car">🚗 רכב פרטי</option>
+            <option value="electric">⚡ רכב חשמלי</option>
+            <option value="motorcycle">🏍️ אופנוע</option>
+            <option value="truck">🚚 משאית</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label>מרחק מקסימלי (מ')</label>
+          <input type="number" [(ngModel)]="maxDistance" min="100" max="5000" step="100" />
+        </div>
+        <div class="form-field">
+          <label>מחיר מקסימלי ₪/שעה</label>
+          <input type="number" [(ngModel)]="maxPrice" min="0" max="50" />
+        </div>
+      </div>
+
+      <!-- Cost Function Weights -->
+      <div class="weights-section">
+        <h4>⚖️ עדיפויות — פונקציית עלות: Cost = α·מרחק + β·מחיר + γ·הליכה</h4>
+        <div class="weight-row">
+          <label>α מרחק נסיעה ({{ alpha }})</label>
+          <input type="range" [(ngModel)]="alpha" min="0" max="1" step="0.1" />
+        </div>
+        <div class="weight-row">
+          <label>β מחיר חניה ({{ beta }})</label>
+          <input type="range" [(ngModel)]="beta" min="0" max="1" step="0.1" />
+        </div>
+        <div class="weight-row">
+          <label>γ זמן הליכה ליעד ({{ gamma }})</label>
+          <input type="range" [(ngModel)]="gamma" min="0" max="1" step="0.1" />
+        </div>
+      </div>
+
+      <div class="error-msg" *ngIf="error">⚠️ {{ error }}</div>
+
+      <button class="btn-algo" (click)="runAlgorithm()" [disabled]="algoLoading">
+        {{ algoLoading ? '⏳ מריץ אלגוריתם...' : '🚀 מצא חניה אופטימלית' }}
+      </button>
+    </div>
+
+    <!-- ALGO RESULTS -->
+    <div *ngIf="algoMatches.length" class="algo-results">
+      <h3>✅ {{ algoMatches.length }} חניות מתאימות — מדורגות לפי עלות אופטימלית</h3>
+      <div class="match-cards">
+        <div *ngFor="let m of algoMatches; let i = index" class="match-card" (click)="selectAlgoMatch(m)">
+          <div class="match-rank">#{{ i+1 }}</div>
+          <div class="match-info">
+            <div class="match-spot">{{ m.zoneName }} — מקום {{ m.spotNumber }}</div>
+            <div class="match-details">
+              <span>🚗 {{ formatDist(m.driveDistanceM) }} נסיעה</span>
+              <span>🚶 {{ formatDist(m.walkDistanceM) }} הליכה</span>
+              <span>₪{{ m.hourlyRate }}/שעה</span>
+              <span>קומה {{ m.floor }}</span>
+            </div>
+          </div>
+          <div class="match-cost" [class]="getCostColor(m.cost)">
+            עלות: {{ m.cost.toFixed(1) }}
+          </div>
+          <button class="btn-select">בחר ←</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MANUAL MODE ===== -->
+  <div *ngIf="step === 1 && mode === 'manual' && !loading">
+    <h3 class="section-title">בחר אזור חניה</h3>
+    <div class="zones-grid">
+      <div *ngFor="let z of zones" class="zone-card" [class.full]="z.available===0" (click)="selectZone(z)">
+        <div class="zc-top">
+          <span class="zc-code" [class]="'type-'+z.zone_type">{{ z.zone_code }}</span>
+          <span class="zc-rate">₪{{ z.hourly_rate }}/שעה</span>
+        </div>
+        <div class="zc-name">{{ z.zone_name }}</div>
+        <div class="zc-bar">
+          <div class="zc-fill" [style.width.%]="z.occupancy_pct"
+            [class.high]="z.occupancy_pct>=80" [class.med]="z.occupancy_pct>=50&&z.occupancy_pct<80" [class.low]="z.occupancy_pct<50"></div>
+        </div>
+        <div class="zc-stats">
+          <span class="g">✅ {{ z.available }}</span>
+          <span class="r">🔴 {{ z.occupied }}</span>
+          <span class="txt">{{ z.occupancy_pct }}%</span>
+        </div>
+        <div *ngIf="z.available===0" class="full-label">מלא</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Manual spot selection -->
+  <div *ngIf="step === 2">
+    <div class="step-nav">
+      <button class="btn-back" (click)="step=1">← חזור</button>
+      <span class="zone-info">{{ selectedZone?.zone_name }} | ₪{{ selectedZone?.hourly_rate }}/שעה</span>
+    </div>
+    <div class="legend">
+      <div class="li"><span class="dot g"></span>פנוי</div>
+      <div class="li"><span class="dot r"></span>תפוס</div>
+      <div class="li"><span class="dot y"></span>שמור</div>
+      <div class="li"><span class="dot gr"></span>תחזוקה</div>
+    </div>
+    <div *ngFor="let fl of spotsByFloor" class="floor-block">
+      <div class="floor-title">קומה {{ fl.floor }}</div>
+      <div class="spots-grid">
+        <div *ngFor="let s of fl.spots" class="spot-cell"
+          [class]="s.status"
+          [class.selected]="selectedSpot?.id===s.id"
+          (click)="selectSpot(s)">
+          <div class="sc-icon">
+            <span *ngIf="s.status==='available'">✅</span>
+            <span *ngIf="s.status==='occupied'">🚗</span>
+            <span *ngIf="s.status==='reserved'">🔒</span>
+            <span *ngIf="s.status==='maintenance'">🔧</span>
+          </div>
+          <div class="sc-num">{{ s.spot_number }}</div>
+          <div *ngIf="s.spot_type==='electric'" class="sc-badge">⚡</div>
+          <div *ngIf="s.spot_type==='disabled'" class="sc-badge">♿</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Confirm -->
+  <div *ngIf="step === 3">
+    <div class="step-nav"><button class="btn-back" (click)="step = selectedMatch ? 1 : 2">← חזור</button></div>
+    <div class="confirm-card">
+      <h3>אישור חניה</h3>
+
+      <!-- Info from algo -->
+      <div *ngIf="selectedMatch" class="algo-badge">
+        🧠 שובץ על-ידי האלגוריתם | עלות: {{ selectedMatch.cost.toFixed(2) }}
+      </div>
+
+      <div class="confirm-grid">
+        <div class="ci"><span class="cl">אזור</span><span class="cv">{{ selectedMatch?.zoneName || selectedZone?.zone_name }}</span></div>
+        <div class="ci"><span class="cl">מקום</span><span class="cv big">{{ selectedMatch?.spotNumber || selectedSpot?.spot_number }}</span></div>
+        <div class="ci"><span class="cl">קומה</span><span class="cv">{{ selectedMatch?.floor || selectedSpot?.floor_level }}</span></div>
+        <div class="ci"><span class="cl">תעריף</span><span class="cv">₪{{ selectedMatch?.hourlyRate || selectedSpot?.hourly_rate }}/שעה</span></div>
+        <div *ngIf="selectedMatch" class="ci"><span class="cl">נסיעה</span><span class="cv">{{ formatDist(selectedMatch.driveDistanceM) }}</span></div>
+        <div *ngIf="selectedMatch" class="ci"><span class="cl">הליכה</span><span class="cv">{{ formatDist(selectedMatch.walkDistanceM) }}</span></div>
+      </div>
+
+      <div class="form-field">
+        <label>לוחית רישוי *</label>
+        <input type="text" [(ngModel)]="licensePlate" placeholder="123-45-678" class="plate-input big" />
+      </div>
+
+      <div class="form-field">
+        <label>משך זמן משוער</label>
+        <div class="dur-btns">
+          <button *ngFor="let h of [1,2,3,4]" [class.on]="selectedHours===h" (click)="selectedHours=h">{{ h }} שע'</button>
+          <button [class.on]="selectedHours===0" (click)="selectedHours=0">פתוח</button>
+        </div>
+      </div>
+
+      <div class="cost-row">
+        <span>עלות משוערת</span>
+        <span class="cost-val">{{ estimatedCost }}</span>
+      </div>
+
+      <div class="error-msg" *ngIf="error">⚠️ {{ error }}</div>
+      <button class="btn-confirm" (click)="confirmParking()" [disabled]="submitting">
+        {{ submitting ? 'שומר...' : '✅ שמור חניה' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div *ngIf="step === 'success'" class="success-page">
+    <div class="success-icon">✅</div>
+    <h2>החניה נשמרה!</h2>
+    <div class="ticket-card">
+      <div class="ticket-head">🅿️ SmartPark <span>{{ ticketNumber }}</span></div>
+      <div class="trow"><span class="tl">אזור</span><span class="tv">{{ selectedMatch?.zoneName || selectedZone?.zone_name }}</span></div>
+      <div class="trow"><span class="tl">מקום</span><span class="tv big">{{ selectedMatch?.spotNumber || selectedSpot?.spot_number }}</span></div>
+      <div class="trow"><span class="tl">לוחית</span><span class="tv mono">{{ licensePlate }}</span></div>
+      <div class="trow"><span class="tl">שיבוץ</span><span class="tv">{{ selectedMatch ? '🧠 אלגוריתם' : '👤 ידני' }}</span></div>
+    </div>
+    <button class="btn-new" (click)="reset()">חניה חדשה</button>
+  </div>
+</div>

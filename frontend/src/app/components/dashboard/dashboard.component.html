@@ -1,0 +1,32 @@
+<div class="page" dir="rtl">
+  <div class="page-header">
+    <h1>📊 לוח בקרה <span class="live">● LIVE</span></h1>
+  </div>
+  <div *ngIf="loading" class="loading"><div class="spinner"></div></div>
+  <ng-container *ngIf="stats && !loading">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-v" [style.color]="occColor">{{stats.spots.occupancy_pct}}%</div><div class="kpi-l">תפוסה</div><div class="kpi-bar"><div [style.width.%]="stats.spots.occupancy_pct" [style.background]="occColor"></div></div></div>
+      <div class="kpi"><div class="kpi-v green">{{stats.spots.available}}</div><div class="kpi-l">פנויים</div></div>
+      <div class="kpi"><div class="kpi-v blue">{{stats.active_sessions}}</div><div class="kpi-l">פעילות</div></div>
+      <div class="kpi"><div class="kpi-v gold">{{fmt(stats.revenue.today)}}</div><div class="kpi-l">הכנסות היום</div></div>
+      <div class="kpi" [class.warn]="stats.unresolved_alerts>0"><div class="kpi-v" [class.red]="stats.unresolved_alerts>0">{{stats.unresolved_alerts}}</div><div class="kpi-l">התראות</div></div>
+      <div class="kpi algo-kpi"><div class="kpi-v blue">{{stats.algo_stats?.by_algo||0}}/{{stats.algo_stats?.total||0}}</div><div class="kpi-l">🧠 שובצו ע"י אלגוריתם</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">📊 תפוסה לפי אזור</div>
+        <div *ngFor="let z of stats.zone_stats" class="zone-row">
+          <div class="zone-name">{{z.zone_name}}</div>
+          <div class="bar-track"><div class="bar-fill" [style.width.%]="z.pct" [style.background]="barColor(z.pct)"></div></div>
+          <div class="zone-pct">{{z.pct}}%</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">💰 הכנסות</div>
+        <div class="rev-row"><span>היום</span><span class="rev-v">{{fmt(stats.revenue.today)}}</span></div>
+        <div class="rev-row"><span>השבוע</span><span class="rev-v">{{fmt(stats.revenue.this_week)}}</span></div>
+        <div class="rev-row big"><span>החודש</span><span class="rev-v gold">{{fmt(stats.revenue.this_month)}}</span></div>
+      </div>
+    </div>
+  </ng-container>
+</div>
